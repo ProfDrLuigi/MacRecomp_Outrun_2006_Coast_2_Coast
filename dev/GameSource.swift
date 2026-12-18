@@ -91,10 +91,24 @@ enum GameSource {
         }
         // The original executable lives at the DVD root, outside the CABs.
         // The existing cache verifier decides whether it is supported.
+        let disc = cabinet.deletingLastPathComponent()
         for name in ["OR2006C2C.EXE", GameImport.cacheName, "outrun2006.ini"] {
-            if let file = GameImport.locate(name, in: cabinet.deletingLastPathComponent()) {
+            if let file = GameImport.locate(name, in: disc) {
                 try fm.copyItem(at: file, to: extracted.appendingPathComponent(name))
             }
+        }
+        // Some PC DVD images include another edition of the game executable
+        // in a subfolder. Offer those local files to the same range verifier.
+        // Only the verified cache is retained, never an executable.
+        let folders = try fm.contentsOfDirectory(at: disc, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]).sorted { $0.path < $1.path }
+        for (index, folder) in folders.enumerated() {
+            let values = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard values.isDirectory == true, values.isSymbolicLink != true,
+                  let file = GameImport.locate("OR2006C2C.EXE", in: folder) else { continue }
+            let properties = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+            guard properties.isRegularFile == true, properties.isSymbolicLink != true,
+                  let size = properties.fileSize, size > 0, size <= 64 * 1024 * 1024 else { continue }
+            try fm.copyItem(at: file, to: extracted.appendingPathComponent("OR2006C2C-DVD-\(index).exe"))
         }
     }
 

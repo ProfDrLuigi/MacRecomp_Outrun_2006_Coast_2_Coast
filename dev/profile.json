@@ -1,7 +1,7 @@
 {
   "game": "OutRun 2006 - Coast 2 Coast",
   "version": "0.9",
-  "bundle_version": "1.0.2",
+  "bundle_version": "1.0.3",
   "architecture": "arm64",
   "minimum_macos": "26.6",
   "upstream": {
@@ -16,6 +16,10 @@
     {
       "description": "Steam PECompact EXE recognised by upstream's unpacker (upstream support, not separately runtime-tested here)",
       "sha256": "4876712f501640951d892069db826e431aede3e4ab87686fc1d556e26df9fec1"
+    },
+    {
+      "description": "Verified supplemental PC DVD executable with extended PE image; only mapped data is used, all 38 ranges checked against a consistent alternate table",
+      "sha256": "bdafa88a5abdd2a9743f6bdcc5e2189288c0203790412fce10b9bb649933482f"
     }
   ],
   "tested_pc_dvd": {

@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import plistlib
 import subprocess
+import struct
+import zlib
 import tempfile
 import zipfile
 
@@ -52,6 +54,19 @@ def main():
         run([launcher, "--prepare", f"--game={wrong}", f"--home={home}"], expected=20)
         assert hashlib.sha256(cache.read_bytes()).hexdigest() == digest
         run([app / "Contents/MacOS/or2setup", "--validate-cache", cache])
+        # A current-format cache must not be trusted solely because its range
+        # table ID and CRC are present. Modify an actual lookup-table byte and
+        # recompute the transport checksum without changing the table ID.
+        original = cache.read_bytes()
+        image = bytearray(zlib.decompress(original[64:]))
+        image[0x410FE0 - 0x400000] ^= 1
+        packed = zlib.compress(image)
+        header = bytearray(original[:64])
+        struct.pack_into("<II", header, 20, len(packed), zlib.crc32(image))
+        altered = home / "altered.cache"
+        altered.write_bytes(header + packed)
+        run([app / "Contents/MacOS/or2setup", "--validate-cache", altered], expected=1)
+
     if args.release:
         with zipfile.ZipFile(args.release) as release:
             manifest = json.loads(release.read("recomplauncher.json"))

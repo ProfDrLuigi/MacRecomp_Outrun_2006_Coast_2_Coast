@@ -368,7 +368,7 @@ private struct LauncherView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("OutRun 2006 – Coast 2 Coast").font(.title2.bold())
                     Text("Version \(Bundle.main.object(forInfoDictionaryKey: "OutRunPortVersion") as? String ?? "0.9")").font(.subheadline)
-                    Text("App-Bundle-Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.2")").font(.caption).foregroundStyle(.secondary)
+                    Text("App-Bundle-Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.3")").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(); Text("Apple Silicon · Metal").font(.caption).foregroundStyle(.secondary)
             }.padding(20)
@@ -498,7 +498,7 @@ private struct LauncherView: View {
                 if let folder = model.selectedGameSource { Text(folder.path).font(.caption).foregroundStyle(.secondary) }
                 Button("Kompatible EXE oder Cache auswählen …", systemImage: "doc.badge.plus") { model.chooseCompatibleFile() }.disabled(model.importing)
                 if let file = model.compatibleFile { LabeledContent("Zusatzdatei", value: file.lastPathComponent); Button("Zusatzdatei entfernen") { model.compatibleFile = nil } }
-                Text("Falls die EXE deiner eigenen Installation nicht von der nativen Engine unterstützt wird, wähle eine kompatible OR2006C2C.EXE oder einen bereits lokal vorbereiteten OR2006C2C.cache. Der Import prüft die erforderlichen Datenbereiche.")
+                Text("Beim unterstützten PC-DVD-ISO genügt das ISO allein. Für andere EXE-Versionen kannst du bei Bedarf eine kompatible OR2006C2C.EXE oder einen lokalen OR2006C2C.cache auswählen. Der Import prüft alle erforderlichen Datenbereiche.")
                     .font(.caption).foregroundStyle(.secondary)
                 Button("Spieldaten importieren", systemImage: "square.and.arrow.down") { model.importGame() }.buttonStyle(.borderedProminent).disabled(model.selectedGameSource == nil || model.importing)
                 if model.importing { ProgressView().controlSize(.small) }

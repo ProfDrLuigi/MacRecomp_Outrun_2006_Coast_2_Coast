@@ -8,7 +8,7 @@
       "id": "game",
       "role": "game",
       "label": "Your OutRun 2006 PC installation, Setup EXE or DVD ISO",
-      "help": "Select an installed PC folder, supported Windows installer EXE, or PC DVD ISO. The native importer verifies the installed game data and keeps a copy in the launcher data folder.",
+      "help": "Select an installed PC folder, supported Windows installer EXE, or PC DVD ISO. The tested OutRun PC DVD works from the ISO alone. The native importer verifies all required game data and keeps a local copy.",
       "formats": [
         {
           "type": "folder"
@@ -27,7 +27,7 @@
       "role": "other",
       "optional": true,
       "label": "Compatible game executable or prepared cache (if needed)",
-      "help": "Needed if the original executable cannot be decoded (including the tested PC DVD) and no previously validated cache is available. Supply your own compatible OR2006C2C.EXE or locally generated OR2006C2C.cache.",
+      "help": "Only needed for unsupported executable variants if no previously validated cache is available. The tested PC DVD ISO includes a supported executable, so this extra input can be left empty. Supply your own compatible OR2006C2C.EXE or locally generated OR2006C2C.cache if needed.",
       "formats": [
         {
           "type": "file",

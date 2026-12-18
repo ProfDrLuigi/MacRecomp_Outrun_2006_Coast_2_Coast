@@ -58,7 +58,7 @@
 "Kompatible EXE oder Cache auswählen …" = "Choose compatible EXE or cache …";
 "Zusatzdatei" = "Additional file";
 "Zusatzdatei entfernen" = "Remove additional file";
-"Falls die EXE deiner eigenen Installation nicht von der nativen Engine unterstützt wird, wähle eine kompatible OR2006C2C.EXE oder einen bereits lokal vorbereiteten OR2006C2C.cache. Der Import prüft die erforderlichen Datenbereiche." = "If the original EXE is unsupported, select a compatible OR2006C2C.EXE or your own previously prepared OR2006C2C.cache. The importer validates the required data ranges.";
+"Beim unterstützten PC-DVD-ISO genügt das ISO allein. Für andere EXE-Versionen kannst du bei Bedarf eine kompatible OR2006C2C.EXE oder einen lokalen OR2006C2C.cache auswählen. Der Import prüft alle erforderlichen Datenbereiche." = "The supported PC DVD ISO works on its own. For other EXE versions, choose a compatible OR2006C2C.EXE or your own prepared OR2006C2C.cache if needed. The importer checks all required data ranges.";
 "Spieldaten importieren" = "Import game files";
 "Eigene Spielkopie" = "Your own game copy";
 "Du benötigst die PC-Version von OutRun 2006: Coast 2 Coast. Der Import kopiert deine Spielressourcen und den lokal geprüften Datencache in Application Support oder den von Quiver gewählten Datenordner. Die Originalinstallation wird nicht geändert." = "You need the PC version of OutRun 2006: Coast 2 Coast. The importer copies your resources and locally verified cache to Application Support or the data folder chosen by Quiver. Your original installation is left untouched.";

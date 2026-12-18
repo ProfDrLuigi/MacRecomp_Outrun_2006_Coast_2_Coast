@@ -741,6 +741,135 @@ index ddc8f41..54eeadf 100644
          [&host](std::uint32_t language){set_game_language(host,language);});
      fe.title_widgets=std::make_unique<pf::FrontendTitleWidgets>(state.title_owner_object.data(),state.title_owner_object.size(),
          outrun::driving::Bytes(state.object.data(),state.object.size()),state.frontend_sprites,
+diff --git a/src/system/exe_image.cpp b/src/system/exe_image.cpp
+index 668f77e..f7d7015 100644
+--- a/src/system/exe_image.cpp
++++ b/src/system/exe_image.cpp
+@@ -27,6 +27,33 @@ constexpr std::uint32_t ImportTableVa=0x00596000u,ImportTableSize=0x300u;   // A
+ // and a load-configuration directory (628380) the PECompact-packed Steam build blanks. These
+ // are cleared in every image (the port never reads them), so both files give the same cache.
+ constexpr std::uint32_t TweaksImageSize=0x0058E000u;
++// The supplemental executable already present on the tested PC DVD has the
++// same original section addresses but an extended image. Its data is mapped
++// without executing or changing the Windows executable. Check its complete
++// file digest before permitting the extended PE layout.
++constexpr std::uint32_t DvdImageSize=0x0105A000u;
++constexpr Sha256Digest DvdExecutable={0xbd,0xaf,0xa8,0x8a,0x5a,0xbd,0xd2,0xa9,0x74,0x3f,0x6b,0xdc,0xc5,0xe2,0x18,0x92,0x88,0xc0,0x20,0x37,0x90,0x41,0x2f,0xce,0x10,0xb9,0xbb,0x64,0x99,0x33,0x48,0x2f};
++// The six broad translated-code ranges include subsequent machine instructions
++// outside the bounds of their byte lookup tables (10, 13, 13, 20, 8, 7 bytes).
++// The seventh differs in 65 bytes adjacent to PE load-config metadata. The
++// actual lookup bytes and all other required ranges match the Steam data.
++// A complete alternative set, never a mixture of the two, is verified.
++constexpr ExeImageRange DvdRanges[]={
++    {0x00410FE0u,0x100u,{{0x8e,0xdf,0xcb,0xe5,0xbf,0x4b,0x52,0x75,0x3d,0xfd,0x8d,0xae,0xab,0x92,0x0e,0x78,0xb3,0x25,0xd3,0x0b,0x73,0x1d,0xe4,0xb1,0x7a,0x42,0x7e,0xd1,0xe4,0x8b,0xd2,0xfe}}},
++    {0x004F76D0u,0x100u,{{0xad,0xca,0x14,0x44,0x3e,0x74,0xd6,0x12,0x84,0x15,0xe0,0x64,0x82,0xc7,0xf8,0xba,0xe7,0x6e,0x9b,0x80,0xa8,0x85,0x3c,0xba,0x11,0xba,0xa7,0x49,0x95,0x91,0x8e,0x09}}},
++    {0x005036ACu,0x100u,{{0x3b,0xee,0x1e,0xc7,0x03,0x2e,0xba,0xaa,0x66,0x40,0xf2,0xee,0x0a,0x01,0x77,0xda,0x81,0xac,0xa0,0x56,0x7d,0x67,0x6f,0xc5,0x9a,0x65,0x33,0x3f,0x7b,0x16,0xcb,0xf1}}},
++    {0x005054F8u,0x100u,{{0x89,0x5d,0x0c,0x7d,0xbb,0xaf,0x3b,0x94,0x5d,0x51,0xf9,0xca,0xba,0x51,0xb6,0xa5,0xf9,0x2b,0x7d,0x73,0x51,0xcc,0x11,0x85,0xd6,0x5a,0x29,0xf4,0x6c,0x6a,0x6c,0x7b}}},
++    {0x005218FCu,0x100u,{{0x30,0xdc,0x4a,0x64,0xd8,0x1f,0xc5,0x9e,0x67,0x3e,0x20,0xed,0x43,0x85,0xae,0x9d,0x26,0xc7,0x71,0x91,0xa9,0x65,0xd7,0xc2,0x4f,0x03,0x10,0x79,0x94,0x2a,0xbe,0xbe}}},
++    {0x00535B94u,0x100u,{{0x2d,0xb2,0xeb,0x4e,0xb9,0xe1,0xa3,0xd0,0xe8,0x1b,0xda,0x2d,0xe5,0xb0,0x3f,0x07,0x40,0xd1,0xd6,0x17,0x15,0x80,0xc1,0x70,0xbb,0xd9,0xe7,0x15,0x80,0x91,0x3a,0x66}}},
++    {0x00596000u,0x1EA100u,{{0xfa,0xa8,0x95,0xc1,0x36,0x32,0x51,0x60,0x9a,0xc4,0x16,0x86,0x88,0x5d,0xef,0x64,0xaa,0x80,0xe8,0xb1,0xb6,0x0a,0x6c,0x0f,0x00,0xd8,0xc7,0xf3,0x5c,0xff,0x9b,0x35}}},
++};
++const Sha256Digest& dvd_range_digest(const ExeImageRange& range){
++    const auto it=std::find_if(std::begin(DvdRanges),std::end(DvdRanges),[&](const ExeImageRange& dvd){
++        return dvd.va==range.va&&dvd.size==range.size;
++    });
++    return it==std::end(DvdRanges)?range.sha256:it->sha256;
++}
++
+ constexpr std::uint32_t DebugDirectoryVa=0x00596300u,DebugDirectorySize=0x1Cu;
+ constexpr std::uint32_t LoadConfigVa=0x00628380u,LoadConfigSize=0x48u;
+ constexpr std::uint32_t ResourcesVa=0x0098D000u;   // .rsrc (Steam 98E000, Tweaks 98D000) to the image end
+@@ -93,6 +120,10 @@ Sha256Digest exe_image_range_set_id(){
+         std::uint8_t row[8];wr32(row,ExeImageRanges[i].va);wr32(row+4,ExeImageRanges[i].size);
+         s.update(row,8);s.update(ExeImageRanges[i].sha256.data(),32);
+     }
++    for(const auto& r:DvdRanges){
++        std::uint8_t row[8];wr32(row,r.va);wr32(row+4,r.size);
++        s.update(row,8);s.update(r.sha256.data(),32);
++    }
+     return s.finish();
+ }
+ 
+@@ -131,8 +162,11 @@ bool exe_image_map_pe(const std::vector<std::uint8_t>& file,std::vector<std::uin
+     if(pe>file.size()||file.size()-pe<24u+0xE0u||std::memcmp(file.data()+pe,"PE\0\0",4)!=0)return fail(error,"not a Windows executable");
+     const auto count=rd16(file.data()+pe+6),optional=rd16(file.data()+pe+20);
+     const auto* opt=file.data()+pe+24;
+-    if(rd16(opt)!=0x10Bu||rd32(opt+28)!=ExeImageBase||(rd32(opt+56)!=ExeImageSize&&rd32(opt+56)!=TweaksImageSize))
+-        return fail(error,"not OutRun 2006: Coast 2 Coast (OR2006C2C.EXE)");
++    const auto image_size=rd32(opt+56);
++    if(rd16(opt)!=0x10Bu||rd32(opt+28)!=ExeImageBase||
++       (image_size!=ExeImageSize&&image_size!=TweaksImageSize&&
++        !(image_size==DvdImageSize&&file.size()==14950400u&&sha256(file.data(),file.size())==DvdExecutable)))
++        return fail(error,"not a supported OutRun 2006: Coast 2 Coast executable");
+     const std::size_t table=pe+24u+optional;
+     if(table>file.size()||(file.size()-table)/40u<count)return fail(error,"damaged executable header");
+     image.assign(ExeImageSize,0);
+@@ -150,13 +184,17 @@ bool exe_image_map_pe(const std::vector<std::uint8_t>& file,std::vector<std::uin
+ bool exe_image_verify(const std::vector<std::uint8_t>& image,std::string* error,const ExeImageProgress& progress,std::size_t* bad){
+     if(image.size()!=ExeImageSize)return fail(error,"image size mismatch");
+     std::uint64_t total=0,done=0;
++    bool steam=true,dvd=true;
+     for(std::size_t i=0;i<ExeImageRangeCount;++i)total+=ExeImageRanges[i].size;
+     for(std::size_t i=0;i<ExeImageRangeCount;++i){
+         const auto& r=ExeImageRanges[i];
+         if(r.va<ExeImageBase||r.va-ExeImageBase>ExeImageSize||r.size>ExeImageSize-(r.va-ExeImageBase)){if(bad)*bad=i;return fail(error,"range table outside the image");}
+-        if(sha256(image.data()+(r.va-ExeImageBase),r.size)!=r.sha256){
++        const auto digest=sha256(image.data()+(r.va-ExeImageBase),r.size);
++        steam=steam&&digest==r.sha256;
++        dvd=dvd&&digest==dvd_range_digest(r);
++        if(!steam&&!dvd){
+             if(bad)*bad=i;
+-            char t[128];std::snprintf(t,sizeof t,"OR2006C2C.EXE data at %08X (%u bytes) differs from the supported Steam build",r.va,r.size);
++            char t[128];std::snprintf(t,sizeof t,"OR2006C2C.EXE data at %08X (%u bytes) differs from the supported PC editions",r.va,r.size);
+             return fail(error,t);
+         }
+         done+=r.size;if(progress)progress(done,total);
+@@ -210,11 +248,12 @@ bool exe_image_load_cache(const std::string& path,std::string* error){
+         return fail(error,"cache file damaged");
+     const auto id=exe_image_range_set_id();
+     const bool stale=normalize(image);   // a cache written before the normalisation (resources kept)
+-    if(std::memcmp(file.data()+32,id.data(),32)!=0){
+-        // Built for another range table: check again from the cached image.
+-        if(!exe_image_verify(image,error))return false;
++    // The range-set identifier is cache metadata, not trusted evidence about
++    // its data. Verify all required ranges even for a current-format cache.
++    if(!exe_image_verify(image,error))return false;
++    if(std::memcmp(file.data()+32,id.data(),32)!=0||stale){
+         std::string ignored;exe_image_write_cache(path,image,&ignored);
+-    }else if(stale){std::string ignored;exe_image_write_cache(path,image,&ignored);}
++    }
+     exe_image_install(std::move(image));
+     return true;
+ }
+@@ -238,7 +277,7 @@ bool exe_image_find_source(const std::string& dir,std::vector<std::uint8_t>& ima
+         std::vector<std::uint8_t> mapped;
+         if(!exe_image_map_pe(file,mapped,&e)){
+             // Another program (Config.exe...), or an OR2006C2C.EXE of another edition.
+-            if(!steam&&l=="or2006c2c.exe"&&other.empty())other=name+": not the Steam version";
++            if(!steam&&l=="or2006c2c.exe"&&other.empty())other=name+": not a supported PC edition";
+             continue;
+         }
+         if(!exe_image_verify(mapped,&e,progress)){if(!steam&&other.empty())other=name+": "+e;continue;}
+diff --git a/src/system/exe_image.hpp b/src/system/exe_image.hpp
+index ba3e4a0..1c655a0 100644
+--- a/src/system/exe_image.hpp
++++ b/src/system/exe_image.hpp
+@@ -1,5 +1,5 @@
+ #pragma once
+-// The player's own OR2006C2C.EXE (decompressed Steam build), mapped at its PC
++// The player's own OR2006C2C.EXE (supported PC edition), mapped at its PC
+ // addresses. Nothing of the original executable is compiled into the port:
+ // the data the port reads by PC address comes from this image, which the
+ // first launch (or tools/or2setup) builds from the player's file and keeps in
+@@ -14,7 +14,7 @@ namespace outrun::platform {
+ constexpr std::uint32_t ExeImageBase=0x00400000u;
+ constexpr std::uint32_t ExeImageSize=0x00590000u;
+ // Every PC range the port reads, with the SHA-256 it must have in the
+-// reference build (system/exe_image_ranges.inc, tools/exe_image_ranges.py).
++// reference build (the supported DVD variant is checked in exe_image.cpp) (system/exe_image_ranges.inc, tools/exe_image_ranges.py).
+ struct ExeImageRange{std::uint32_t va,size;Sha256Digest sha256;};
+ extern const ExeImageRange ExeImageRanges[];
+ extern const std::size_t ExeImageRangeCount;
 diff --git a/tests/test_fsr_settings.cpp b/tests/test_fsr_settings.cpp
 index b234a86..2618976 100644
 --- a/tests/test_fsr_settings.cpp
@@ -779,7 +908,7 @@ index b234a86..2618976 100644
      {VideoSettings d;
       check(GpuVideoBackend::parse_option("antialiasing","dlss",d)&&d.antialiasing==Antialiasing::Dlss&&d.fsr.version==FsrVersion::Dlss,"Parse DLSS");
 diff --git a/tools/or2setup/or2setup.cpp b/tools/or2setup/or2setup.cpp
-index bf8115e..0ebd457 100644
+index bf8115e..432efc6 100644
 --- a/tools/or2setup/or2setup.cpp
 +++ b/tools/or2setup/or2setup.cpp
 @@ -22,6 +22,13 @@ void bar(const char* label,std::uint64_t done,std::uint64_t total){
@@ -796,3 +925,12 @@ index bf8115e..0ebd457 100644
      if(argc<2||argc>3){
          std::fprintf(stderr,"usage: or2setup <game folder> [<output folder>]\n");
          return 2;
+@@ -34,7 +41,7 @@ int main(int argc,char** argv){
+     if(checking)std::printf("\n");
+     if(!found){
+         const char* title="OR2006C2C.EXE not found";
+-        const char* sentence="This file is required from your own OutRun 2006: Coast 2 Coast installation (Steam version).";
++        const char* sentence="A supported executable from your own OutRun 2006: Coast 2 Coast PC installation is required.";
+         if(source==ExeSource::Compressed){
+             title="OR2006C2C.EXE cannot be used yet";
+             sentence="This file was found in your own game installation, but this build cannot read it yet.";
