@@ -9,7 +9,7 @@ enum GameImport {
         case wrongData(String), executable(String), io(String)
         var errorDescription: String? {
             switch self {
-            case .wrongData(let detail): return "The selected folder is not the supported OutRun 2006 PC installation. \(detail)"
+            case .wrongData(let detail): return "The selected source is not a supported OutRun 2006 PC installation. \(detail)"
             case .executable(let detail): return "A compatible original OR2006C2C.EXE or a locally prepared OR2006C2C.cache is required. \(detail)"
             case .io(let detail): return "The game data could not be imported. \(detail)"
             }
@@ -99,7 +99,7 @@ enum GameImport {
             throw Failure.executable(log)
         }
     }
-    private static func checkTree(_ root: URL) throws {
+    static func checkTree(_ root: URL) throws {
         if try root.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true { throw Failure.wrongData("A game directory is a symbolic link: \(root.lastPathComponent).") }
         var enumerationError: Error?
         guard let entries = fm.enumerator(at: root, includingPropertiesForKeys: [.isSymbolicLinkKey], options: [], errorHandler: { _, error in enumerationError = error; return false }) else {
@@ -111,41 +111,51 @@ enum GameImport {
         if let enumerationError { throw enumerationError }
     }
     static func prepare(game root: URL, compatible: URL? = nil, destination: URL = imported, report: (String) -> Void = { _ in }) throws {
-        let source = root.standardizedFileURL.resolvingSymlinksInPath()
+        let input = root.standardizedFileURL.resolvingSymlinksInPath()
         let target = destination.standardizedFileURL
-        guard source.path != target.path, !target.path.hasPrefix(source.path + "/") else {
+        guard input.path != target.path, !target.path.hasPrefix(input.path + "/"), !input.path.hasPrefix(target.path + "/") else {
             throw Failure.wrongData("Choose your original installation outside the imported GameData folder.")
         }
-        report("Checking original PC game files…")
-        try validateData(source)
         let parent = target.deletingLastPathComponent()
         try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        let lock = open(parent.appendingPathComponent(".outrun-import.lock").path, O_CREAT | O_NOFOLLOW | O_RDWR, S_IRUSR | S_IWUSR)
+        guard lock >= 0 else { throw Failure.io("Cannot open the import lock.") }
+        defer { close(lock) }
+        guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw Failure.io("Another game import is already running.") }
         let temporary = parent.appendingPathComponent(".import-\(UUID().uuidString)")
         let stage = temporary.appendingPathComponent("GameData", isDirectory: true)
         try fm.createDirectory(at: stage, withIntermediateDirectories: true)
         var cleanup = true
         defer { if cleanup { try? fm.removeItem(at: temporary) } }
-        report("Validating the executable's required data ranges…")
-        if let compatible, compatible.pathExtension.lowercased() == "cache" {
-            try runSetup(["--validate-cache", compatible.path]); try fm.copyItem(at: compatible, to: stage.appendingPathComponent(cacheName))
-        } else if let compatible {
-            guard compatible.pathExtension.lowercased() == "exe" else { throw Failure.executable("Select an .exe or .cache file.") }
-            let exeDir = temporary.appendingPathComponent("exe", isDirectory: true)
-            try fm.createDirectory(at: exeDir, withIntermediateDirectories: true)
-            try fm.copyItem(at: compatible, to: exeDir.appendingPathComponent("OR2006C2C.EXE"))
-            try runSetup([exeDir.path, stage.path])
-        } else if let cache = locate(cacheName, in: source) {
-            try runSetup(["--validate-cache", cache.path]); try fm.copyItem(at: cache, to: stage.appendingPathComponent(cacheName))
-        } else { try runSetup([source.path, stage.path]) }
-        for folder in assetFolders {
-            guard let from = locate(folder, in: source) else { continue }
-            report("Importing \(folder)…")
-            try checkTree(from)
-            try fm.copyItem(at: from, to: stage.appendingPathComponent(folder, isDirectory: true))
+        try GameSource.withRoot(input, temporary: temporary, report: report) { source in
+            report("Checking original PC game files…")
+            try validateData(source)
+            report("Validating the executable's required data ranges…")
+            if let compatible, compatible.pathExtension.lowercased() == "cache" {
+                try runSetup(["--validate-cache", compatible.path]); try fm.copyItem(at: compatible, to: stage.appendingPathComponent(cacheName))
+            } else if let compatible {
+                guard compatible.pathExtension.lowercased() == "exe" else { throw Failure.executable("Select an .exe or .cache file.") }
+                let exeDir = temporary.appendingPathComponent("exe", isDirectory: true)
+                try fm.createDirectory(at: exeDir, withIntermediateDirectories: true)
+                try fm.copyItem(at: compatible, to: exeDir.appendingPathComponent("OR2006C2C.EXE"))
+                try runSetup([exeDir.path, stage.path])
+            } else if let retained = locate(cacheName, in: target), (try? runSetup(["--validate-cache", retained.path])) != nil {
+                try fm.copyItem(at: retained, to: stage.appendingPathComponent(cacheName))
+            } else if let cache = locate(cacheName, in: source) {
+                try runSetup(["--validate-cache", cache.path]); try fm.copyItem(at: cache, to: stage.appendingPathComponent(cacheName))
+            } else { try runSetup([source.path, stage.path]) }
+            for folder in assetFolders {
+                guard let from = locate(folder, in: source) else { continue }
+                report("Importing \(folder)…")
+                try checkTree(from)
+                let destination = stage.appendingPathComponent(folder, isDirectory: true)
+                if source.path.hasPrefix(temporary.path + "/") { try fm.moveItem(at: from, to: destination) }
+                else { try fm.copyItem(at: from, to: destination) }
+            }
+            if let ini = locate("outrun2006.ini", in: source) { try fm.copyItem(at: ini, to: stage.appendingPathComponent("outrun2006.ini")) }
+            try validateData(stage)
+            try runSetup(["--validate-cache", stage.appendingPathComponent(cacheName).path])
         }
-        if let ini = locate("outrun2006.ini", in: source) { try fm.copyItem(at: ini, to: stage.appendingPathComponent("outrun2006.ini")) }
-        try validateData(stage)
-        try runSetup(["--validate-cache", stage.appendingPathComponent(cacheName).path])
         // Transactional swap: keep the previous import until the new one has
         // been fully checked. No Windows executable is retained in GameData.
         let backup = temporary.appendingPathComponent("previous", isDirectory: true)
@@ -167,15 +177,16 @@ enum GameImport {
     }
     static func commandLinePrepare() -> Int32 {
         guard portableRoot != nil else {
-            fputs("Usage: OutRunLauncher --prepare --game=<PC installation folder> --home=<writable data root> [--exe=<compatible EXE or cache>]\n", stderr); return 20
+            fputs("Usage: OutRunLauncher --prepare --game=<PC installation folder, installer EXE or ISO> --home=<writable data root> [--exe=<compatible EXE or cache>]\n", stderr); return 20
         }
         let source = argument("--game"), compatible = argument("--exe")
         do {
             if let source {
                 var completedStages = 0
-                try prepare(game: URL(fileURLWithPath: source, isDirectory: true), compatible: compatible.map { URL(fileURLWithPath: $0) }) { message in
+                try prepare(game: URL(fileURLWithPath: source), compatible: compatible.map { URL(fileURLWithPath: $0) }) { message in
                     completedStages += 1
-                    let progress = min(0.95, Double(completedStages) / Double(assetFolders.count + 3))
+                    let estimatedStages = assetFolders.count * (["iso", "exe"].contains(URL(fileURLWithPath: source).pathExtension.lowercased()) ? 2 : 1) + 5
+                    let progress = min(0.95, Double(completedStages) / Double(estimatedStages))
                     print(String(format: "progress %.2f %@", progress, message)); fflush(stdout)
                 }
                 print("progress 1 Game import complete")
@@ -191,7 +202,7 @@ enum GameImport {
             if let failure = error as? Failure {
                 switch failure {
                 case .wrongData: print("wrong-input game \(description)")
-                case .executable: print("wrong-input \(compatible == nil ? "game" : "compatible-exe") \(description)")
+                case .executable: print("wrong-input compatible-exe \(description)")
                 case .io: break
                 }
             }

@@ -17,7 +17,7 @@ def run(args):
 
 def audit(app):
     macos = app / "Contents/MacOS"
-    for name in ("OutRunLauncher", "OutRunMacGame", "or2setup"):
+    for name in ("OutRunLauncher", "OutRunMacGame", "or2setup", "unshield", "innoextract"):
         executable = macos / name
         arch = subprocess.check_output(["lipo", "-archs", executable], text=True).strip()
         if arch != "arm64":
@@ -32,7 +32,7 @@ def audit(app):
             raise RuntimeError(f"Unexpected game payload: {path}")
     run(["codesign", "--verify", "--deep", "--strict", app])
 
-def package(source, build, output, release):
+def package(source, build, output, release, installer_tools):
     output = output.expanduser().resolve()
     # Never overwrite an unrelated app or a private full-data bundle.
     if output.exists():
@@ -47,7 +47,9 @@ def package(source, build, output, release):
         binary = contents / "MacOS"
         shutil.copy2(build / "or2setup", binary / "or2setup")
         run(["xcrun", "swiftc", "-parse-as-library", "-O", "-target", "arm64-apple-macos26.6",
-             PORT / "Launcher.swift", PORT / "GameImport.swift", "-o", binary / "OutRunLauncher"])
+             PORT / "Launcher.swift", PORT / "GameImport.swift", PORT / "GameSource.swift", "-o", binary / "OutRunLauncher"])
+        shutil.copy2(installer_tools / "unshield-build/src/unshield", binary / "unshield")
+        shutil.copy2(installer_tools / "inno-static/innoextract", binary / "innoextract")
         plist_path = contents / "Info.plist"
         info = plistlib.loads(plist_path.read_bytes())
         info.update(CFBundleExecutable="OutRunLauncher", CFBundleIdentifier="org.pcnative.outrun2006.wrapper",
@@ -66,6 +68,12 @@ def package(source, build, output, release):
         for license_path in (source / "mac/third_party").glob("*.txt"):
             shutil.copy2(license_path, notices)
         shutil.copy2(PORT / "LICENSE", notices / "PCNative MIT.txt")
+        for origin, name in [("unshield-1.6.2/LICENSE", "Unshield LICENSE.txt"),
+                             ("innoextract-1.9/LICENSE", "Innoextract LICENSE.txt"),
+                             ("boost_1_86_0/LICENSE_1_0.txt", "Boost LICENSE.txt"),
+                             ("xz-5.8.5/COPYING.0BSD", "XZ liblzma LICENSE.txt"),
+                             ("xz-5.8.5/COPYING", "XZ COPYING.txt")]:
+            shutil.copy2(installer_tools / "sources" / origin, notices / name)
         shutil.copy2(PORT / "README.md", notices / "PCNative port README.md")
         sign = ["codesign", "--force", "--deep", "--sign", "-", staged]
         run(sign)
@@ -107,8 +115,8 @@ def package(source, build, output, release):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("source", "build", "output"):
+    for name in ("source", "build", "output", "installer-tools"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--release", type=Path)
     args = parser.parse_args()
-    package(args.source, args.build, args.output, args.release)
+    package(args.source, args.build, args.output, args.release, args.installer_tools)

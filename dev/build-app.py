@@ -97,8 +97,10 @@ def main():
          "-DCMAKE_DISABLE_FIND_PACKAGE_JPEG=TRUE", "-DOR2_PC_ASSET_ROOT=", "-DOR2_EXE="], cwd=source)
     run(["cmake", "--build", build, "--target", "OutRunMacGame", "or2setup", "test_fsr_settings", "--parallel", str(args.jobs)])
     run(["ctest", "--test-dir", build, "--output-on-failure", "-R", "^fsr_settings$"])
+    installer_tools = workspace / "installer-tools"
+    run([sys.executable, PORT / "installer-tools.py", "--workspace", installer_tools, "--jobs", str(args.jobs)])
     output = args.output or (workspace / "wrapper" / "OutRun 2006 - Coast 2 Coast.app")
-    command = [sys.executable, PORT / "package.py", "--source", source, "--build", build, "--output", output]
+    command = [sys.executable, PORT / "package.py", "--source", source, "--build", build, "--output", output, "--installer-tools", installer_tools]
     if args.release:
         command += ["--release", args.release]
     run(command)

@@ -3,6 +3,7 @@ import CoreGraphics
 import Darwin
 import GameController
 import SwiftUI
+import UniformTypeIdentifiers
 
 private struct Resolution: Hashable, Comparable {
     var width: Int
@@ -132,7 +133,7 @@ private struct IniFile {
     private let options: IniFile
     private let original: IniFile
     @Published var retail: URL
-    @Published var selectedGameFolder: URL?
+    @Published var selectedGameSource: URL?
     @Published var compatibleFile: URL?
     @Published var importing = false
     @Published var importStatus = ""
@@ -205,11 +206,12 @@ private struct IniFile {
         settings = s
     }
 
-    func chooseGameFolder() {
-        let panel = NSOpenPanel(); panel.canChooseDirectories = true; panel.canChooseFiles = false
+    func chooseGameSource(files: Bool = false) {
+        let panel = NSOpenPanel(); panel.canChooseDirectories = !files; panel.canChooseFiles = files
+        if files { panel.allowedContentTypes = ["iso", "exe"].compactMap { UTType(filenameExtension: $0) } }
         panel.allowsMultipleSelection = false; panel.prompt = NSLocalizedString("Spieldaten auswählen", comment: "")
-        panel.message = NSLocalizedString("Wähle den Ordner deiner eigenen OutRun 2006-PC-Installation.", comment: "")
-        if panel.runModal() == .OK { selectedGameFolder = panel.url; importStatus = "" }
+        panel.message = NSLocalizedString(files ? "Wähle eine Windows-Setup-EXE oder das ISO-Abbild deiner PC-DVD." : "Wähle den Ordner deiner eigenen OutRun 2006-PC-Installation.", comment: "")
+        if panel.runModal() == .OK { selectedGameSource = panel.url; importStatus = "" }
     }
     func chooseCompatibleFile() {
         let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.canChooseFiles = true
@@ -218,7 +220,7 @@ private struct IniFile {
         if panel.runModal() == .OK { compatibleFile = panel.url }
     }
     func importGame() {
-        guard let source = selectedGameFolder, !importing else { return }
+        guard let source = selectedGameSource, !importing else { return }
         let compatible = compatibleFile
         importing = true; importStatus = NSLocalizedString("Spieldaten werden geprüft …", comment: "")
         Task { @MainActor [self] in
@@ -366,7 +368,7 @@ private struct LauncherView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("OutRun 2006 – Coast 2 Coast").font(.title2.bold())
                     Text("Version \(Bundle.main.object(forInfoDictionaryKey: "OutRunPortVersion") as? String ?? "0.9")").font(.subheadline)
-                    Text("App-Bundle-Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1")").font(.caption).foregroundStyle(.secondary)
+                    Text("App-Bundle-Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.2")").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(); Text("Apple Silicon · Metal").font(.caption).foregroundStyle(.secondary)
             }.padding(20)
@@ -491,13 +493,14 @@ private struct LauncherView: View {
                         .foregroundStyle(model.readyToPlay ? .green : .secondary)
                 }
                 if model.readyToPlay { LabeledContent("Importierter Ordner", value: model.retail.path).lineLimit(2) }
-                Button("PC-Spielordner auswählen …", systemImage: "folder") { model.chooseGameFolder() }.disabled(model.importing)
-                if let folder = model.selectedGameFolder { Text(folder.path).font(.caption).foregroundStyle(.secondary) }
+                Button("PC-Spielordner auswählen …", systemImage: "folder") { model.chooseGameSource() }.disabled(model.importing)
+                Button("Installations-EXE oder ISO auswählen …", systemImage: "opticaldisc") { model.chooseGameSource(files: true) }.disabled(model.importing)
+                if let folder = model.selectedGameSource { Text(folder.path).font(.caption).foregroundStyle(.secondary) }
                 Button("Kompatible EXE oder Cache auswählen …", systemImage: "doc.badge.plus") { model.chooseCompatibleFile() }.disabled(model.importing)
                 if let file = model.compatibleFile { LabeledContent("Zusatzdatei", value: file.lastPathComponent); Button("Zusatzdatei entfernen") { model.compatibleFile = nil } }
                 Text("Falls die EXE deiner eigenen Installation nicht von der nativen Engine unterstützt wird, wähle eine kompatible OR2006C2C.EXE oder einen bereits lokal vorbereiteten OR2006C2C.cache. Der Import prüft die erforderlichen Datenbereiche.")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Spieldaten importieren", systemImage: "square.and.arrow.down") { model.importGame() }.buttonStyle(.borderedProminent).disabled(model.selectedGameFolder == nil || model.importing)
+                Button("Spieldaten importieren", systemImage: "square.and.arrow.down") { model.importGame() }.buttonStyle(.borderedProminent).disabled(model.selectedGameSource == nil || model.importing)
                 if model.importing { ProgressView().controlSize(.small) }
                 if !model.importStatus.isEmpty { Text(model.importStatus).foregroundStyle(.secondary) }
             }

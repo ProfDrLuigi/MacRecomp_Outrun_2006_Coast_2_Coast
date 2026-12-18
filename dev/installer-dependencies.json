@@ -1,0 +1,9 @@
+{
+  "unshield-1.6.2.tar.gz": {"url": "https://github.com/twogood/unshield/archive/refs/tags/1.6.2.tar.gz", "sha256": "a937ef596ad94d16e7ed2c8553ad7be305798dcdcfd65ae60210b1e54ab51a2f"},
+  "innoextract-1.9.tar.gz": {"url": "https://constexpr.org/innoextract/files/innoextract-1.9.tar.gz", "sha256": "6344a69fc1ed847d4ed3e272e0da5998948c6b828cb7af39c6321aba6cf88126"},
+  "inno-cmake4.patch": {"url": "https://github.com/dscharrer/innoextract/commit/83d0bf4365b09ddd17dddb400ba5d262ddf16fb8.patch?full_index=1", "sha256": "fe5299d1fdea5c66287aef2f70fee41d86aedc460c5b165da621d699353db07d"},
+  "inno-boost185.patch": {"url": "https://github.com/dscharrer/innoextract/commit/264c2fe6b84f90f6290c670e5f676660ec7b2387.patch?full_index=1", "sha256": "f968a9c0521083dd4076ce5eed56127099a9c9888113fc50f476b914396045cc"},
+  "inno-boost189.patch": {"url": "https://github.com/dscharrer/innoextract/commit/882796e0e9b134b02deeaae4bbfe92920adb6fe2.patch?full_index=1", "sha256": "d5af3e86eb2b74bff559885440d330678e5dbb028ce165bb836ddb14224af201"},
+  "boost_1_86_0.tar.bz2": {"url": "https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.bz2", "sha256": "1bed88e40401b2cb7a1f76d4bab499e352fa4d0c5f31c0dbae64e24d34d7513b"},
+  "xz-5.8.5.tar.gz": {"url": "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz", "sha256": "7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789"}
+}

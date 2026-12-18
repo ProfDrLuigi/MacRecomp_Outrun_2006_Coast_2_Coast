@@ -87,3 +87,5 @@
 "OutRun beenden" = "Quit OutRun";
 "Aus / Standard" = "Off / default";
 "App-Bundle-Version %@" = "App bundle version %@";
+"Installations-EXE oder ISO auswählen …" = "Choose setup EXE or ISO …";
+"Wähle eine Windows-Setup-EXE oder das ISO-Abbild deiner PC-DVD." = "Choose a Windows setup executable or your PC DVD ISO image.";

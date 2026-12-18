@@ -7,23 +7,27 @@
     {
       "id": "game",
       "role": "game",
-      "label": "Your OutRun 2006 PC installation folder",
-      "help": "Choose the folder containing Scripts, Cars, Stage and the original PC files. The imported game stays in the launcher data folder.",
+      "label": "Your OutRun 2006 PC installation, Setup EXE or DVD ISO",
+      "help": "Select an installed PC folder, supported Windows installer EXE, or PC DVD ISO. The native importer verifies the installed game data and keeps a copy in the launcher data folder.",
       "formats": [
         {
           "type": "folder"
+        },
+        {
+          "type": "file",
+          "extensions": [
+            "exe",
+            "iso"
+          ]
         }
-      ],
-      "check": {
-        "file": "Scripts/bin/Races.bin"
-      }
+      ]
     },
     {
       "id": "compatible-exe",
       "role": "other",
       "optional": true,
       "label": "Compatible game executable or prepared cache (if needed)",
-      "help": "Only needed if your original executable cannot be decoded. Supply your own compatible OR2006C2C.EXE or locally generated OR2006C2C.cache.",
+      "help": "Needed if the original executable cannot be decoded (including the tested PC DVD) and no previously validated cache is available. Supply your own compatible OR2006C2C.EXE or locally generated OR2006C2C.cache.",
       "formats": [
         {
           "type": "file",
@@ -118,7 +122,7 @@
     ]
   },
   "exit_codes": {
-    "20": "Original PC game folder is missing or unsupported. Select your game folder again.",
+    "20": "Original PC game source is missing, unsupported or could not be extracted. Select the correct folder, Windows setup EXE or DVD ISO.",
     "21": "The original executable or prepared cache failed validation. Supply a compatible copy from your own game.",
     "22": "The game data could not be imported. Check available disk space and permissions."
   },
