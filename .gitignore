@@ -1,0 +1,19 @@
+# Local builds and privately owned game files
+*.app/
+*.zip
+*.7z
+*.exe
+*.EXE
+*.dll
+*.DLL
+*.cache
+*.rom
+*.iso
+GameData/
+SaveGame/
+Saves/
+work/
+build/
+__pycache__/
+.DS_Store
+.env

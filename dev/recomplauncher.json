@@ -1,0 +1,475 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "OutRun 2006 - Coast 2 Coast (macOS)",
+  "repo": "ProfDrLuigi/MacRecomp_Outrun_2006_Coast2Coast",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your OutRun 2006 PC installation folder",
+      "help": "Choose the folder containing Scripts, Cars, Stage and the original PC files. The imported game stays in the launcher data folder.",
+      "formats": [
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "file": "Scripts/bin/Races.bin"
+      }
+    },
+    {
+      "id": "compatible-exe",
+      "role": "other",
+      "optional": true,
+      "label": "Compatible game executable or prepared cache (if needed)",
+      "help": "Only needed if your original executable cannot be decoded. Supply your own compatible OR2006C2C.EXE or locally generated OR2006C2C.cache.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "exe",
+            "cache"
+          ]
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "OutRun 2006 - Coast 2 Coast.app"
+    ],
+    "args": [
+      "--play",
+      "--home={data}"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "OutRun 2006 - Coast 2 Coast.app"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}",
+      "--exe={input:compatible-exe}",
+      "--home={data}"
+    ],
+    "done": [
+      "{data}/GameData/OR2006C2C.cache",
+      "{data}/GameData/Scripts/bin/Races.bin"
+    ],
+    "keeps_copy": true
+  },
+  "system": {
+    "macos": {
+      "version": "26.6",
+      "graphics": {
+        "metal": "3"
+      }
+    }
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/SaveGame/options.ini"
+        }
+      ],
+      "new": {
+        "display": "window",
+        "resolution": "1920x1080",
+        "aspect": "16:9",
+        "widescreen": "1",
+        "framerate": "60",
+        "antialiasing": "msaa4",
+        "anisotropic_filtering": "16",
+        "mac_race_hud": "1",
+        "hud_toggle": "1"
+      }
+    },
+    {
+      "id": "language",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/SaveGame/outrun2006.ini"
+        }
+      ]
+    }
+  ],
+  "saves": [
+    "{data}/SaveGame/License*.dat",
+    "{data}/SaveGame/options.ini",
+    "{data}/SaveGame/outrun2006.ini",
+    "{data}/SaveGame/ControllerProfiles.plist"
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{data}/GameData"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/SaveGame"
+      }
+    ]
+  },
+  "exit_codes": {
+    "20": "Original PC game folder is missing or unsupported. Select your game folder again.",
+    "21": "The original executable or prepared cache failed validation. Supply a compatible copy from your own game.",
+    "22": "The game data could not be imported. Check available disk space and permissions."
+  },
+  "settings": [
+    {
+      "id": "display",
+      "label": "Display mode",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Window",
+          "set": {
+            "display": "window"
+          }
+        },
+        {
+          "label": "Full screen",
+          "set": {
+            "display": "fullscreen"
+          }
+        }
+      ],
+      "defaults": {
+        "display": "window"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Render resolution",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "1280x720",
+          "set": {
+            "resolution": "1280x720"
+          }
+        },
+        {
+          "label": "1600x900",
+          "set": {
+            "resolution": "1600x900"
+          }
+        },
+        {
+          "label": "1920x1080",
+          "set": {
+            "resolution": "1920x1080"
+          }
+        },
+        {
+          "label": "2560x1440",
+          "set": {
+            "resolution": "2560x1440"
+          }
+        },
+        {
+          "label": "3840x2160",
+          "set": {
+            "resolution": "3840x2160"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution": "1920x1080"
+      },
+      "help": "The native launcher and in-game Display menu also show the exact resolutions of the selected macOS display."
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "screen",
+          "set": {
+            "aspect": "screen"
+          }
+        },
+        {
+          "label": "4:3",
+          "set": {
+            "aspect": "4:3"
+          }
+        },
+        {
+          "label": "16:10",
+          "set": {
+            "aspect": "16:10"
+          }
+        },
+        {
+          "label": "16:9",
+          "set": {
+            "aspect": "16:9"
+          }
+        },
+        {
+          "label": "21:9",
+          "set": {
+            "aspect": "21:9"
+          }
+        },
+        {
+          "label": "32:9",
+          "set": {
+            "aspect": "32:9"
+          }
+        }
+      ],
+      "defaults": {
+        "aspect": "16:9"
+      }
+    },
+    {
+      "id": "fps",
+      "label": "Frame rate",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "60 FPS",
+          "set": {
+            "framerate": "60"
+          }
+        },
+        {
+          "label": "120 FPS",
+          "set": {
+            "framerate": "120"
+          }
+        },
+        {
+          "label": "Screen",
+          "set": {
+            "framerate": "screen"
+          }
+        }
+      ],
+      "defaults": {
+        "framerate": "60"
+      }
+    },
+    {
+      "id": "aa",
+      "label": "Anti-aliasing / upscaling",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "antialiasing": "off"
+          }
+        },
+        {
+          "label": "FXAA",
+          "set": {
+            "antialiasing": "fxaa"
+          }
+        },
+        {
+          "label": "MSAA 2x",
+          "set": {
+            "antialiasing": "msaa2"
+          }
+        },
+        {
+          "label": "MSAA 4x",
+          "set": {
+            "antialiasing": "msaa4"
+          }
+        },
+        {
+          "label": "MetalFX",
+          "set": {
+            "antialiasing": "metalfx"
+          }
+        }
+      ],
+      "defaults": {
+        "antialiasing": "msaa4"
+      }
+    },
+    {
+      "id": "anisotropy",
+      "label": "Texture filtering",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "2x",
+          "set": {
+            "anisotropic_filtering": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "anisotropic_filtering": "4"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "anisotropic_filtering": "8"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "anisotropic_filtering": "16"
+          }
+        }
+      ],
+      "defaults": {
+        "anisotropic_filtering": "16"
+      }
+    },
+    {
+      "id": "hud",
+      "label": "Race HUD",
+      "group": "Game",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "mac_race_hud": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "mac_race_hud": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "mac_race_hud": "1"
+      }
+    },
+    {
+      "id": "hud-toggle",
+      "label": "In-game HUD shortcut",
+      "group": "Game",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "hud_toggle": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "hud_toggle": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "hud_toggle": "1"
+      }
+    },
+    {
+      "id": "language",
+      "label": "Game language",
+      "group": "Game",
+      "choices": [
+        {
+          "label": "English",
+          "set": {
+            "LANGUAGE": "0"
+          }
+        },
+        {
+          "label": "French",
+          "set": {
+            "LANGUAGE": "1"
+          }
+        },
+        {
+          "label": "German",
+          "set": {
+            "LANGUAGE": "2"
+          }
+        },
+        {
+          "label": "Italian",
+          "set": {
+            "LANGUAGE": "3"
+          }
+        },
+        {
+          "label": "Spanish",
+          "set": {
+            "LANGUAGE": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "LANGUAGE": "2"
+      },
+      "in": "language"
+    },
+    {
+      "id": "vibration",
+      "label": "Controller vibration",
+      "group": "Input",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "vibration": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "vibration": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "vibration": "1"
+      }
+    },
+    {
+      "id": "deadzone",
+      "label": "Steering dead zone",
+      "group": "Input",
+      "slider": {
+        "key": "steering_dead_zone",
+        "min": 0,
+        "max": 0.9,
+        "step": 0.05,
+        "format": "%.2f"
+      },
+      "defaults": {
+        "steering_dead_zone": "0.10"
+      }
+    },
+    {
+      "id": "rumble",
+      "label": "Vibration strength (%)",
+      "group": "Input",
+      "slider": {
+        "key": "vibration_strength",
+        "min": 0,
+        "max": 100,
+        "step": 10,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "vibration_strength": "100"
+      }
+    }
+  ]
+}

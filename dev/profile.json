@@ -1,0 +1,21 @@
+{
+  "game": "OutRun 2006 - Coast 2 Coast",
+  "version": "0.9",
+  "bundle_version": "1.0.1",
+  "architecture": "arm64",
+  "minimum_macos": "26.6",
+  "upstream": {
+    "url": "https://github.com/r4dius/outrun2-decomp.git",
+    "revision": "260995bffc739e6f228be08ba15d3d0e3c86e8b3"
+  },
+  "recognized_executables": [
+    {
+      "description": "Compatible uncompressed replacement EXE, checked by upstream's 38 range SHA-256 digests",
+      "sha256": "68ceb386829066f8455b9d027320af962584321f3e2e8a79c72841495a6134c3"
+    },
+    {
+      "description": "Steam PECompact EXE recognised by upstream's unpacker (upstream support, not separately runtime-tested here)",
+      "sha256": "4876712f501640951d892069db826e431aede3e4ab87686fc1d556e26df9fec1"
+    }
+  ]
+}
